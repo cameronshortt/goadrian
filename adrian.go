@@ -1,14 +1,14 @@
 package main
 
 import (
-    "fmt"
+        "fmt"
 	"log"
-	"maps"
 	"os"
 	"os/exec"
 	"strconv"
+        "strings"
 
-	//"github.com/gokrazy/gokrazy"
+	"github.com/gokrazy/gokrazy"
 	"github.com/spf13/viper"
 )
 
@@ -36,7 +36,7 @@ func config() Printers {
 
 func container(args ...string) {
 	cmd := exec.Command("/usr/local/bin/podman", args...)
-	cmd.Env = expandPath(os.Environ())
+	cmd.Env = path(os.Environ())
 	cmd.Env = append(cmd.Env, "TMPDIR=/tmp")
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
@@ -46,48 +46,63 @@ func container(args ...string) {
 	}
 }
 
-func fdmmonster(name string, conf Printer) {
-	container("run",
-		"-td",
-		"--name", name,
-		"oci-archive:/run/images/fdm-monster");
-}
-
-func octoprint(name string, conf Printer) {
-	container("run",
-		"-td",
-		"--name", append(name, "-octoprint"),
-		"oci-archive:/run/images/octoprint");
-}
-
 func klipper(name string, conf Printer) {
-	cpath := append("/etc/", conf.Config)
-	rpath := append("/perm/", append(name, "/run"))
-	container("run",
-		"-td",
+	cpath := "/etc/"+conf.Config
+	rpath := "/perm/"+name+"/run"
+	container("run", "-td",
 		"-v", "/dev:/dev",
-		"-v", append(rpath, ":/opt/printer_data/run"),
+		"-v", rpath+":/opt/printer_data/run",
 		"-v", "/perm/gcode:/opt/printer_data/gcodes",
-		"-v", append(cpath, ":/opt/printer_data/config/printer.cfg"),
-		"--name", append(name, "-klipper"),
-		"oci-archive:/run/images/klipper");
+		"-v", cpath+":/opt/printer_data/config/printer.cfg",
+		"--name", name+"-klipper",
+		"oci-archive:/run/images/klipper")
 }
 
-func mainsail(name string, conf Printers) {
-	
+func mainsail(name string, ports map[string]int) {
+	conf := `{"instancesDB":"json","instances":[`
+	i := 0
+	for name, port := range ports {
+		if (i > 0) {
+			conf += `,`
+		}
+		conf += `{"name":"` + name + `",`
+		conf += `"hostname": "localhost",`
+		conf += `"port": ` + strconv.Itoa(port) + `,`
+		conf += `"path": "/"}`
+	}
+	conf += `]}`
+
+	container("run", "-td",
+		"-v", "/tmp/config.json:/usr/share/nginx/html/config.json",
+		"-p", "8000:80",
+		"--name", name+"-mainsail",
+		"oci-archive:/run/images/mainsail")
 }
 
 func moonraker(name string, port int, conf Printer) {
-	rpath := append("/perm/", append(name, "/run"))
-	container("run",
-		"-td",
+	rpath := "/perm/"+name+"/run"
+	container("run", "-td",
 		"-v", "/dev:/dev",
-		"-v", append(rpath, ":/opt/printer_data/run"),
+		"-v", rpath+":/opt/printer_data/run",
 		"-v", "/perm/gcode:/opt/printer_data/gcodes",
-		"-v", "/etc/moonraker.conf:/opt/printer_data/config/moonraker.conf"),
-		"-p", append(strconv.Itoa(port), ":7125")
-		"--name", append(name, "-mainsail"),
-		"mkuf/moonraker:latest");
+		"-v", "/etc/moonraker.conf:/opt/printer_data/config/moonraker.conf",
+		"-p", strconv.Itoa(port)+":7125",
+		"--name", name+"-moonraker",
+		"oci-archive:/run/images/moonraker")
+}
+
+func path(env []string) []string {
+    for i, entry := range env {
+        envar := strings.Split(entry, "=")
+        key := envar[0]
+
+        if key == "PATH" {
+            env[i] = "PATH=/user:/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin"
+            break
+        }
+    }
+
+    return env
 }
 
 func main() {
@@ -96,16 +111,18 @@ func main() {
 	inc := 0
 	var port int
 	var ports map[string]int
+
+	gokrazy.WaitForClock()
 	
 	for name, printer := range conf {
 	    port = 7125 + inc
-	    ports[p] = port
+	    ports[name] = port
 
 	    go klipper(name, printer)
 	    go moonraker(name, port, printer)
 	
 	    inc += 1
-    }
+        }
 
-	go mainsail()
+	go mainsail("adrian", ports)
 }

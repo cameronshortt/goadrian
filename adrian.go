@@ -56,7 +56,7 @@ func klipper(name string, conf Printer) {
 		"-v", "/perm/gcode:/opt/printer_data/gcodes",
 		"-v", cpath+":/opt/printer_data/config/printer.cfg",
 		"--name", name+"-klipper",
-		"oci-archive:/run/images/klipper")
+		"oci-archive:/images/klipper")
 }
 
 func mainsail(name string, ports map[string]int) {
@@ -81,7 +81,7 @@ func mainsail(name string, ports map[string]int) {
 		"-v", "/tmp/config.json:/usr/share/nginx/html/config.json",
 		"-p", "8080:80",
 		"--name", name+"-mainsail",
-		"oci-archive:/run/images/mainsail")
+		"oci-archive:/images/mainsail")
 }
 
 func moonraker(name string, port int, conf Printer) {
@@ -95,7 +95,7 @@ func moonraker(name string, port int, conf Printer) {
 		"-v", "/etc/moonraker.conf:/opt/printer_data/config/moonraker.conf",
 		"-p", strconv.Itoa(port)+":7125",
 		"--name", name+"-moonraker",
-		"oci-archive:/run/images/moonraker")
+		"oci-archive:/images/moonraker")
 }
 
 func path(env []string) []string {
@@ -137,6 +137,5 @@ func main() {
 }
 
 func Log(s string) {
-	fmt.Println(s)
 	log.Println(s)
 }

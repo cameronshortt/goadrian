@@ -8,7 +8,6 @@ import (
 	"strconv"
         "strings"
 
-	//"github.com/gokrazy/gokrazy"
 	"github.com/spf13/viper"
 )
 
@@ -118,10 +117,9 @@ func main() {
 
 	inc := 0
 	var port int
-	var ports map[string]int
 
-	//gokrazy.WaitForClock()
-	
+	ports := map[string]int{}
+
 	for name, printer := range conf {
 	    port = 7125 + inc
 	    ports[name] = port

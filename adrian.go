@@ -46,7 +46,7 @@ func container(args ...string) {
 }
 
 func klipper(name string, conf Printer) {
-	log.Println("goadrian: klipper: starting klipper")
+	Log("goadrian: klipper: starting klipper")
 
 	cpath := "/etc/"+conf.Config
 	rpath := "/perm/"+name+"/run"
@@ -60,7 +60,7 @@ func klipper(name string, conf Printer) {
 }
 
 func mainsail(name string, ports map[string]int) {
-	log.Println("goadrian: mainsail: creating config")
+	Log("goadrian: mainsail: creating config")
 
 	conf := `{"instancesDB":"json","instances":[`
 	i := 0
@@ -75,7 +75,7 @@ func mainsail(name string, ports map[string]int) {
 	}
 	conf += `]}`
 
-	log.Println("goadrian: mainsail: starting mainsail")
+	Log("goadrian: mainsail: starting mainsail")
 
 	container("run", "-td",
 		"-v", "/tmp/config.json:/usr/share/nginx/html/config.json",
@@ -85,7 +85,7 @@ func mainsail(name string, ports map[string]int) {
 }
 
 func moonraker(name string, port int, conf Printer) {
-	log.Println("goadrian: moonraker: starting moonraker")
+	Log("goadrian: moonraker: starting moonraker")
 
 	rpath := "/perm/"+name+"/run"
 	container("run", "-td",
@@ -134,4 +134,9 @@ func main() {
 	for {
 
 	}
+}
+
+func Log(s string) {
+	fmt.Println(s)
+	log.Println(s)
 }

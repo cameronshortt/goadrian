@@ -131,4 +131,7 @@ func main() {
         }
 
 	go mainsail("adrian", ports)
+	for {
+
+	}
 }

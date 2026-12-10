@@ -22,12 +22,12 @@ type Printers map[string]Printer
 func config() Printers {
 	viper.SetConfigFile("/etc/printers.toml")
 	if err := viper.ReadInConfig(); err != nil {
-		log.Fatal(fmt.Errorf("config error: %w", err))
+		log.Fatal(fmt.Errorf("goadrian: config error: %w", err))
 	}
 
 	var conf Printers
 	if err := viper.Unmarshal(&conf); err != nil {
-		log.Fatal(fmt.Errorf("config error: %w", err))
+		log.Fatal(fmt.Errorf("goadrian: config error: %w", err))
 	}
 
 	return conf
@@ -41,12 +41,12 @@ func container(args ...string) {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
-		log.Fatal(fmt.Errorf("container error: %w", err))
+		log.Fatal(fmt.Errorf("goadrian: container error: %w", err))
 	}
 }
 
 func klipper(name string, conf Printer) {
-	Log("goadrian: klipper: starting klipper")
+	log.Println("goadrian: klipper: starting klipper")
 
 	cpath := "/etc/"+conf.Config
 	rpath := "/perm/"+name+"/run"
@@ -60,7 +60,7 @@ func klipper(name string, conf Printer) {
 }
 
 func mainsail(name string, ports map[string]int) {
-	Log("goadrian: mainsail: creating config")
+	log.Println("goadrian: mainsail: creating config")
 
 	conf := `{"instancesDB":"json","instances":[`
 	i := 0
@@ -74,8 +74,12 @@ func mainsail(name string, ports map[string]int) {
 		conf += `"path": "/"}`
 	}
 	conf += `]}`
+	err := os.WriteFile("/tmp/config.json", []byte(conf), 0444)
+	if err != nil {
+		log.Fatal(fmt.Errorf("goadrian: mainsail: error creating config: %w", err))
+	}
 
-	Log("goadrian: mainsail: starting mainsail")
+	log.Println("goadrian: mainsail: starting mainsail")
 
 	container("run", "-td",
 		"-v", "/tmp/config.json:/usr/share/nginx/html/config.json",
@@ -85,7 +89,8 @@ func mainsail(name string, ports map[string]int) {
 }
 
 func moonraker(name string, port int, conf Printer) {
-	Log("goadrian: moonraker: starting moonraker")
+	log.Println("goadrian: moonraker: starting moonraker")
+	log.Printf("goadrian: moonraker: DEBUG: broadcasting on port %d", port)
 
 	rpath := "/perm/"+name+"/run"
 	container("run", "-td",
@@ -134,8 +139,4 @@ func main() {
 	for {
 
 	}
-}
-
-func Log(s string) {
-	log.Println(s)
 }
